@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Petualangan Asesmen Matematika SMK</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@500;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{color-scheme:light;--sky:#bfe9ff;--card:#fff;--ink:#12324a;--sea:#0f6e8c;--leaf:#1f8a4c;--coin:#ffc93c;--coral:#e8503f}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--sky:#0b2234;--card:#153449;--ink:#eaf6ff;--sea:#3fb0d0}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font:500 17px/1.5 Nunito,sans-serif;color:var(--ink);background:var(--sky)}
+main{max-width:820px;margin:auto;padding:16px}
+h1,h2{font-family:'Baloo 2',cursive;line-height:1.15;text-align:center;margin:.3em 0}
+.card{background:var(--card);border-radius:22px;padding:20px;box-shadow:0 8px 0 var(--leaf)}
+button{font:800 1rem Nunito,sans-serif;border:0;border-radius:14px;padding:12px 20px;background:var(--coin);color:#12324a;cursor:pointer;box-shadow:0 4px 0 #b98a12}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,.o:focus-visible{outline:3px solid var(--coral)}
+input{width:100%;font:inherit;padding:11px;border-radius:12px;border:2px solid var(--sea);background:var(--card);color:var(--ink);margin:4px 0 12px}
+.center{text-align:center}
+.o{display:flex;gap:10px;align-items:center;width:100%;text-align:left;margin:9px 0;background:var(--card);color:var(--ink);border:2px solid var(--sea);box-shadow:none;font-weight:500}
+.o.sel{background:var(--coin);color:#12324a}
+.bar{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-weight:800;margin-bottom:8px}
+.map{position:relative;height:56px;margin-bottom:6px;border-bottom:10px solid var(--leaf);border-radius:8px;font-size:30px}
+.map span{position:absolute;bottom:0;transition:left .8s}
+.hero{display:inline-block;animation:walk .8s infinite alternate}
+.big{font-size:84px}
+@keyframes walk{to{transform:translateY(-10px) rotate(7deg)}}
+.dots{display:grid;grid-template-columns:repeat(20,1fr);gap:3px;margin-top:16px}
+.dots i{height:9px;border-radius:5px;background:#8aa5b533}
+.dots i.d{background:var(--sea)}.dots i.c{background:var(--coral)}
+.fall{position:fixed;top:-40px;font-size:30px;animation:fall 1.6s forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(105vh) rotate(360deg)}}
+.mx{display:inline-table;vertical-align:middle;border:2px solid;border-width:0 2px;border-radius:9px;margin:0 3px}
+.mx td{padding:1px 7px;text-align:center}
+svg{max-width:100%;height:auto;color:var(--ink)}
+#cert{width:100%;border-radius:10px;margin:14px 0}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{@page{size:A4 landscape;margin:0}body{background:#fff}main{max-width:none;padding:0}.card{box-shadow:none;padding:0;background:#fff}.np{display:none!important}#cert{margin:0}}
+</style></head><body><main id="app"></main>
+<script>
+// Bisa diubah sesuai kegiatan
+const SEKOLAH='SMKN 32 Jakarta', KEGIATAN='Asesmen Akhir Semester Matematika';
+const M=r=>'<table class="mx">'+r.map(x=>'<tr>'+x.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table>';
+const line=()=>{const v=[40,55,50,70,65],n=['Jan','Feb','Mar','Apr','Mei'],y=a=>150-a*1.7;return '<svg viewBox="0 0 320 175" fill="currentColor" font-size="12"><polyline fill="none" stroke="#e8503f" stroke-width="3" points="'+v.map((a,i)=>(35+i*62)+','+y(a))+'"/>'+v.map((a,i)=>`<circle cx="${35+i*62}" cy="${y(a)}" r="4"/><text x="${28+i*62}" y="${y(a)-9}">${a}</text><text x="${25+i*62}" y="170">${n[i]}</text>`).join('')+'</svg>'};
+const FN=[x=>2**x-1,x=>2**x,x=>2**x+1,x=>.5**x-1,x=>1-2**x];
+const graph=k=>{const X=x=>80+x*35,Y=y=>110-y*22;let s='<svg width="160" viewBox="0 0 160 190" font-size="10" fill="currentColor">';for(let i=-4;i<=5;i++)s+=`<path d="M10 ${Y(i)}H150" stroke="currentColor" opacity="${i?.15:1}"/><text x="83" y="${Y(i)-2}">${i||''}</text>`;for(let i=-2;i<=2;i++)s+=`<path d="M${X(i)} 0V200" stroke="currentColor" opacity="${i?.15:1}"/><text x="${X(i)+2}" y="${Y(0)+11}">${i}</text>`;let p=[];for(let x=-2;x<=2.01;x+=.1)p.push(X(x)+','+Y(FN[k](x)));return s+`<polyline points="${p.join(' ')}" fill="none" stroke="#e8503f" stroke-width="3"/></svg>`};
+// P: pilihan ganda (opsi pertama = kunci). C: MCMA [teks, benar]. K: kategori [pernyataan, benar]
+const P=(n,t,q,...o)=>({n,t,q,o,type:'P'}), C=(n,t,q,...o)=>({n,t,q,o,type:'C'}), K=(n,t,q,...o)=>({n,t,q,o,type:'K'});
+const Q=[
+P(1,'Eksponen','Bentuk sederhana dari (a⁵b³c⁻²) / (a²b⁻¹c⁴) adalah …','a³b⁴/c⁶','a³b²/c⁶','a⁷b⁴/c²','a³b⁴/c²','a³b²c²'),
+P(2,'Pola bilangan','Bilangan berikutnya dari pola 3, 7, 13, 21, 31, … adalah …','43','39','41','45','47'),
+P(3,'Pola bilangan','Lima suku pertama dari pola Uₙ = n² + 2n adalah …','3, 8, 15, 24, 35','1, 4, 9, 16, 25','3, 6, 9, 12, 15','3, 8, 13, 18, 23','2, 5, 10, 17, 26'),
+K(4,'Barisan aritmetika','Suku ke-3 suatu barisan aritmetika adalah 11 dan suku ke-8 adalah 31.',['Bedanya 4',1],['Suku pertamanya 5',0],['Suku ke-20 adalah 79',1]),
+P(5,'Barisan geometri','Suku pertama barisan geometri adalah 3 dan suku ke-4 adalah 24. Suku ke-7 adalah …','192','96','144','168','384'),
+P(6,'Deret geometri','Usaha Tata Boga menjual 16 kue pada hari pertama. Setiap hari penjualan menjadi 1,5 kali hari sebelumnya. Total kue terjual selama 5 hari adalah …','211','81','130','195','243'),
+C(7,'Bunga tunggal','Rina menabung Rp4.000.000 dengan bunga tunggal 9% per tahun selama 8 bulan.',['Bunga per bulan Rp30.000',1],['Bunga selama 8 bulan Rp240.000',1],['Tabungan akhir Rp4.360.000',0],['Bunga selama setahun Rp360.000',1],['Suku bunga per bulan 0,9%',0]),
+P(8,'Bunga majemuk','Koperasi sekolah menyimpan Rp10.000.000 dengan bunga majemuk 6% per tahun. Nilai tabungan setelah 3 tahun adalah …','Rp11.910.160','Rp11.236.000','Rp11.576.250','Rp11.800.000','Rp12.624.770'),
+P(9,'SPLTV','Diketahui x + y + z = 9, 2x + y − z = 3, dan x = 2. Himpunan penyelesaian (x, y, z) adalah …','{(2, 3, 4)}','{(2, 4, 3)}','{(2, 2, 5)}','{(2, 5, 2)}','{(2, 1, 6)}'),
+P(10,'SPtLDV','Kue A perlu 200 g tepung dan 100 g gula. Kue B perlu 300 g tepung dan 50 g gula. Tersedia 6 kg tepung dan 2 kg gula. Jika x = banyak kue A dan y = banyak kue B, model matematikanya (x, y ≥ 0) adalah …','2x + 3y ≤ 60; 2x + y ≤ 40','2x + 3y ≥ 60; 2x + y ≥ 40','3x + 2y ≤ 60; x + 2y ≤ 40','2x + y ≤ 60; 2x + 3y ≤ 40','2x + 3y ≤ 40; 2x + y ≤ 60'),
+P(11,'SPtLDV','Daerah penyelesaian x + 2y ≤ 8, 3x + 2y ≤ 12, x ≥ 0, y ≥ 0 adalah daerah …','segi empat bertitik sudut (0,0), (4,0), (2,3), (0,4)','segitiga bertitik sudut (0,0), (4,0), (0,4)','segi empat bertitik sudut (0,0), (8,0), (2,3), (0,6)','segi empat bertitik sudut (0,0), (4,0), (3,2), (0,6)','segitiga bertitik sudut (4,0), (8,0), (2,3)'),
+P(12,'Persamaan kuadrat','Himpunan penyelesaian x² − 2x − 15 = 0 adalah …','{−3, 5}','{3, −5}','{3, 5}','{−3, −5}','{−1, 15}'),
+C(13,'Fungsi kuadrat','Diketahui f(x) = x² − 4x − 5.',['Grafik terbuka ke atas',1],['Sumbu simetrinya x = 2',1],['Titik balik minimumnya (2, −9)',1],['Memotong sumbu Y di (0, 5)',0],['Memotong sumbu X di (1, 0) dan (−5, 0)',0]),
+P(14,'Trigonometri','Jika tan A = 8/15 dan A sudut lancip, maka sin A = …','8/17','15/17','8/15','15/8','17/8'),
+K(15,'Trigonometri','Segitiga ABC siku-siku di B, sudut A = 30°, dan AC = 12 cm.',['Panjang BC = 6 cm',1],['Panjang AB = 6√3 cm',1],['Luas segitiga = 36√3 cm²',0]),
+P(16,'Sudut elevasi','Siswa yang tinggi matanya 1,5 m berdiri 20 m dari tiang. Sudut elevasi ke puncak tiang 45°. Tinggi tiang adalah …','21,5 m','18,5 m','20 m','24 m','36,1 m'),
+K(17,'Diagram garis',()=>'Penjualan unit usaha sekolah (unit):<br>'+line(),['Penjualan tertinggi terjadi pada April',1],['Kenaikan terbesar adalah dari Maret ke April',1],['Total penjualan lima bulan 270 unit',0]),
+C(18,'Ukuran pemusatan','Data: 4, 5, 6, 6, 7, 8, 9, 11.',['Rata-ratanya 7',1],['Mediannya 6',0],['Modusnya 6',1],['Kuartil bawahnya 5,5',1],['Kuartil atasnya 9',0]),
+C(19,'Peluang','Sebuah kantong berisi 5 bola merah, 3 biru, dan 2 hijau. Diambil satu bola secara acak.',['P(merah) = 1/2',1],['P(biru) = 3/10',1],['P(hijau) = 1/4',0],['P(bukan merah) = 1/2',1],['P(biru atau hijau) = 1/5',0]),
+P(20,'Frekuensi harapan','Mesin menghasilkan 1.500 produk per hari dengan peluang cacat 4%. Dalam 6 hari, banyak produk tidak cacat yang diharapkan adalah …','8.640','360','1.440','8.400','8.964'),
+P(21,'Kejadian saling lepas','Dua dadu dilempar sekali. Peluang muncul jumlah mata dadu 4 atau 9 adalah …','7/36','5/36','1/4','1/3','1/108'),
+P(22,'Kejadian saling bebas','Kotak I berisi 4 bola merah dan 6 putih. Kotak II berisi 5 merah dan 3 putih. Dari tiap kotak diambil satu bola. Peluang terambil merah dari kotak I dan putih dari kotak II adalah …','3/20','1/4','9/40','3/8','31/40'),
+P(23,'Kesamaan matriks',`Jika ${M([['2x',3],[5,'y−1']])} = ${M([[10,3],['x',4]])}, nilai x + y = …`,'10','5','8','9','12'),
+P(24,'Perkalian matriks',()=>`Hasil dari ${M([[2,1],[3,4]])} × ${M([[1,0],[2,5]])} adalah …`,M([[4,5],[11,20]]),M([[2,0],[6,20]]),M([[3,1],[5,9]]),M([[4,11],[5,20]]),M([[2,1],[19,22]])),
+P(25,'Model matriks','Harga 2 buku dan 3 pulpen Rp19.000, sedangkan 4 buku dan 1 pulpen Rp23.000. Bentuk matriksnya (x = harga buku, y = harga pulpen) adalah …',...[[[2,3],[4,1],19000,23000],[[2,4],[3,1],19000,23000],[[2,3],[4,1],23000,19000],[[3,2],[1,4],19000,23000],[[4,1],[3,2],19000,23000]].map(a=>M([a[0],a[1]])+M([['x'],['y']])+' = '+M([[a[2]],[a[3]]]))),
+K(26,'Komposisi fungsi','Diketahui f(x) = 2x + 3 dan g(x) = x − 4.',['(f ∘ g)(x) = 2x − 5',1],['(g ∘ f)(x) = 2x − 1',1],['(f ∘ g)(5) = 7',0]),
+P(27,'Invers fungsi','Invers dari f(x) = 3x − 6 adalah f⁻¹(x) = …','(x + 6)/3','(x − 6)/3','3x + 6','(x + 3)/6','6 − 3x'),
+C(28,'Transformasi','Titik A(3, −2) ditransformasikan.',['Refleksi terhadap sumbu X: (3, 2)',1],['Refleksi terhadap sumbu Y: (−3, −2)',1],['Refleksi terhadap y = x: (−2, 3)',1],['Rotasi 180° pusat O: (−3, −2)',0],['Dilatasi [O, 2]: (6, −2)',0]),
+P(29,'Transformasi','Titik P(4, 1) ditranslasi oleh (1, 2), lalu dirotasi 90° berlawanan arah jarum jam dengan pusat O. Bayangannya adalah …','(−3, 5)','(3, −5)','(5, 3)','(−5, 3)','(−1, 6)'),
+P(30,'Luas juring','Luas juring dengan sudut pusat 90° dan jari-jari 14 cm (π = 22/7) adalah …','154 cm²','22 cm²','77 cm²','308 cm²','616 cm²'),
+K(31,'Kaidah pencacahan','Andi memiliki 4 kemeja, 3 celana, dan 2 pasang sepatu (hitam dan cokelat).',['Ada 12 pasangan kemeja dan celana',1],['Ada 24 setelan kemeja, celana, dan sepatu',1],['Jika sepatu harus hitam, ada 9 setelan',0]),
+P(32,'Permutasi','Dari 7 pengurus OSIS akan dipilih ketua, sekretaris, dan bendahara (tanpa rangkap). Banyak susunan adalah …','210','21','35','42','343'),
+P(33,'Kombinasi','Tim lomba terdiri atas 2 putra dan 2 putri, dipilih dari 6 putra dan 5 putri. Banyak tim yang mungkin adalah …','150','25','300','330','600'),
+P(34,'Persamaan eksponen','Penyelesaian 3^(2x − 1) = 243 adalah x = …','3','2','4','5','6'),
+P(35,'Fungsi eksponen','Grafik fungsi f(x) = 2ˣ − 1 adalah …',...[0,1,2,3,4].map(graph)),
+P(36,'Bentuk akar','Hasil dari 2√12 + √27 − √48 adalah …','3√3','2√3','5√3','7√3','11√3'),
+P(37,'Deret aritmetika','Aula memiliki 15 baris kursi. Baris pertama berisi 12 kursi dan setiap baris berikutnya bertambah 3 kursi. Jumlah seluruh kursi adalah …','495','450','480','540','990'),
+P(38,'Rata-rata berbobot','Nilai 60 diperoleh 4 siswa, 70 oleh 6 siswa, 80 oleh 8 siswa, dan 90 oleh 2 siswa. Rata-ratanya adalah …','74','72','75','76','80'),
+P(39,'Determinan',()=>'Determinan matriks '+M([[2,0,1],[3,4,0],[0,5,6]])+' adalah …','63','15','33','48','81'),
+P(40,'Panjang busur','Pada sebuah lingkaran, panjang busur dengan sudut pusat 60° adalah 22 cm. Panjang busur dengan sudut pusat 150° adalah …','55 cm','8,8 cm','33 cm','44 cm','66 cm')];
+
+const KEY='petualangan-aas-v1',app=document.getElementById('app');
+let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let ac,tick,sel=[],wait=false;
+function beep(ok){try{ac=ac||new AudioContext();ac.resume();(ok?[523,659,784,1047]:[250,180]).forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.12;o.frequency.value=f;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.2)})}catch(e){}}
+const view=h=>{app.innerHTML=h;scrollTo(0,0)};
+const $=id=>document.getElementById(id);
+
+function home(){view(`<div class="card center"><div class="big">🏝️<span class="hero">🧑‍🎓</span>🏰</div><h1>PETUALANGAN ASESMEN MATEMATIKA SMK</h1><p>Tahun Pelajaran 2026/2027</p><div style="text-align:left"><label>Nama murid<input id="nm" maxlength="40"></label><label>Kelas<input id="kl" maxlength="20" placeholder="contoh: XII AKL 1"></label></div><button id="go" disabled>MULAI PETUALANGAN</button></div>`);
+const c=()=>$('go').disabled=!($('nm').value.trim()&&$('kl').value.trim());$('nm').oninput=$('kl').oninput=c;
+$('go').onclick=()=>guide($('nm').value.trim(),$('kl').value.trim())}
+
+function guide(nama,kelas){view(`<div class="card"><h2>Petunjuk permainan</h2><ul><li>Ada 40 soal, waktu 120 menit.</li><li>Sebagian besar soal punya 5 pilihan (A–E), pilih satu.</li><li>Soal bertanda “pilih semua yang benar” boleh dijawab lebih dari satu. Soal Benar/Salah harus diisi di setiap pernyataan. Poin diberikan jika semuanya tepat.</li><li>Jawaban benar bernilai 2,5. Salah atau kosong bernilai 0.</li><li>Jawaban yang sudah dikunci tidak bisa diubah. Tidak ada pembahasan.</li><li>Nilai dihitung otomatis dan kamu mendapat sertifikat.</li></ul><div class="center"><button id="go">MULAI ASESMEN</button></div></div>`);
+$('go').onclick=()=>{beep(true);S={nama,kelas,order:mix(Q.map((_,i)=>i)),opt:Q.map(q=>q.type=='K'?[0,1,2]:mix([0,1,2,3,4])),ans:{},start:Date.now()};save();play()}}
+
+const left=()=>Math.max(0,S.start+7200000-Date.now());
+const done=()=>Object.keys(S.ans).length;
+const right=()=>Object.values(S.ans).filter(Boolean).length;
+const clock=ms=>{const s=Math.round(ms/1000);return [s/3600|0,s/60%60|0,s%60].map(n=>String(n).padStart(2,'0')).join(':')};
+function timer(){clearInterval(tick);tick=setInterval(()=>{if(!left())finish();else if($('tm'))$('tm').textContent=clock(left())},500)}
+
+function play(){if(done()>=40||!left())return finish();wait=false;timer();
+const d=done(),id=S.order[d],q=Q[id],o=S.opt[id];sel=q.type=='K'?[null,null,null]:[];
+const zone=['🏝️ Pulau Pangkat','🌳 Hutan Pola','🌉 Jembatan Peluang','🏰 Istana Fungsi'][d/10|0];
+const body=q.type=='K'?q.o.map((s,i)=>`<p>${s[0]}</p><div class="row"><button class="o" style="width:auto" data-k="${i}" data-v="1">Benar</button><button class="o" style="width:auto" data-k="${i}" data-v="0">Salah</button></div>`).join(''):o.map((k,i)=>`<button class="o" data-i="${k}"><b>${'ABCDE'[i]}.</b><span>${q.type=='C'?q.o[k][0]:q.o[k]}</span></button>`).join('');
+view(`<div class="bar"><span>${zone}</span><span>⏱️ <span id="tm">${clock(left())}</span></span><span>🪙 Skor ${right()*2.5}</span></div><div class="map"><span style="left:${d*2.2}%"><span class="hero" style="position:static">🚶</span></span><span style="right:0">🏁</span></div><div class="card"><b>Soal ${d+1} dari 40 (sudah dikerjakan ${d})</b><p>${typeof q.q=='function'?q.q():q.q}</p>${q.type=='C'?'<b>Pilih semua yang benar.</b>':q.type=='K'?'<b>Tentukan Benar atau Salah.</b>':''}${body}<div class="center" id="act"><button id="lock" disabled>KUNCI JAWABAN</button></div></div><div class="dots">${Q.map((_,i)=>`<i class="${i<d?'d':i==d?'c':''}"></i>`).join('')}</div>`);
+const btns=[...app.querySelectorAll('.o')];
+btns.forEach(b=>b.onclick=()=>{if(wait)return;if(q.type=='K'){const k=+b.dataset.k;sel[k]=+b.dataset.v;btns.filter(x=>x.dataset.k==k).forEach(x=>x.classList.toggle('sel',x==b))}else{const k=+b.dataset.i;if(q.type=='P')sel=[k];else sel=sel.includes(k)?sel.filter(x=>x!=k):[...sel,k];btns.forEach(x=>x.classList.toggle('sel',sel.includes(+x.dataset.i)))}
+$('lock').disabled=q.type=='K'?sel.includes(null):!sel.length});
+$('lock').onclick=()=>{if(wait||id in S.ans)return;if(!left())return finish();wait=true;
+const ok=q.type=='P'?sel[0]==0:q.type=='K'?q.o.every((s,i)=>s[1]==sel[i]):q.o.every((s,i)=>!!s[1]==sel.includes(i));
+S.ans[id]=ok;S.pick=S.pick||{};S.pick[id]=sel;save();beep(ok);btns.forEach(b=>b.disabled=true);
+$('act').innerHTML=`<div class="big"><span class="hero">${ok?'🥳':'🤗'}</span></div><h2 role="status">${ok?'HEBAT! JAWABAN KAMU BENAR!':'BELUM TEPAT! TETAP SEMANGAT!'}</h2><button id="nx">LANJUTKAN</button>`;
+$('nx').onclick=play;$('nx').focus({preventScroll:true});$('act').scrollIntoView({block:'nearest'});
+if(ok)for(let i=0;i<16;i++){const s=document.createElement('div');s.className='fall';s.textContent=i%2?'⭐':'🪙';s.style.left=Math.random()*95+'%';s.style.animationDelay=Math.random()*.5+'s';document.body.append(s);setTimeout(()=>s.remove(),2300)}}}
+
+function finish(){clearInterval(tick);if(!S.end){S.end=Math.min(Date.now(),S.start+7200000);save()}
+const b=right(),n=b*2.5,tgl=new Date(S.end).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+view(`<div class="card np center"><h2>Hasil asesmen</h2><p><b>${esc(S.nama)}</b>, kelas ${esc(S.kelas)}</p><div class="big">${n}</div><p>Jumlah soal 40 · benar ${b} · salah/kosong ${40-b} · capaian ${n}%<br>Waktu pengerjaan ${clock(S.end-S.start)} · ${tgl}</p></div><br><div class="card"><canvas id="cert" width="1600" height="1131"></canvas><div class="row np"><button id="pr">CETAK SERTIFIKAT</button><button id="pdf">UNDUH SERTIFIKAT PDF</button><button id="re">MAIN LAGI</button></div><p class="np center" id="msg"></p></div>`);
+const c=$('cert'),x=c.getContext('2d');
+const T=(t,y,s,col='#12324a',f='Nunito',px=800)=>{x.font=`800 ${s}px ${f}`;x.fillStyle=col;x.textAlign='center';x.fillText(t,px,y,1300)};
+const draw=()=>{x.fillStyle='#fffdf5';x.fillRect(0,0,1600,1131);x.strokeStyle='#0f6e8c';x.lineWidth=24;x.strokeRect(30,30,1540,1071);x.strokeStyle='#ffc93c';x.lineWidth=8;x.strokeRect(62,62,1476,1007);
+['π','∑','√x','Δ'].forEach((s,i)=>T(s,i<2?160:1020,70,'#ffc93c','serif',i%2?1450:150));
+T(SEKOLAH,150,38,'#0f6e8c');T('SERTIFIKAT PENYELESAIAN',255,70,'#12324a',"'Baloo 2'");T('ASESMEN MATEMATIKA',335,70,'#12324a',"'Baloo 2'");
+T('Diberikan kepada',420,34);T(S.nama,515,80,'#e8503f',"'Baloo 2'");T('Kelas: '+S.kelas,585,36);
+T('Atas partisipasi dan penyelesaian Petualangan Asesmen Matematika SMK',665,32);T('Tahun Pelajaran 2026/2027 · '+KEGIATAN,712,32);T('Nilai Akhir: '+n,820,64,'#1f8a4c',"'Baloo 2'");
+T('🧑‍🎓',970,150,'#000','serif',360);T('Jakarta, '+tgl,880,30,'#12324a','Nunito',1170);T('Penyelenggara',970,52,'#0f6e8c','cursive',1170);x.fillRect(1000,992,340,3);T('Tanda tangan digital',1030,26,'#12324a','Nunito',1170)};
+draw();document.fonts&&document.fonts.ready.then(draw);
+$('pr').onclick=()=>print();
+$('pdf').onclick=()=>{if(!window.jspdf){$('msg').textContent='Pembuat PDF belum termuat. Sambungkan internet lalu muat ulang, atau pilih Cetak lalu “Simpan sebagai PDF”.';return}const p=new jspdf.jsPDF({orientation:'landscape',unit:'mm',format:'a4'});p.addImage(c.toDataURL('image/jpeg',.92),'JPEG',0,0,297,210);p.save('Sertifikat-'+S.nama.replace(/[^\w]+/g,'-')+'.pdf')};
+$('re').onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}S=null;home()}}
+
+S&&S.order?play():home();
+</script></body></html>
